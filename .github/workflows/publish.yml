@@ -11,6 +11,10 @@ on:
         description: "Nur anzeigen, nichts posten"
         type: boolean
         default: true
+      check:
+        description: "Nur Zugang prüfen (Token und Konto), nichts posten"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: publish
@@ -31,7 +35,9 @@ jobs:
           IG_API_VERSION: ${{ vars.IG_API_VERSION || 'v27.0' }}
           IG_API_HOST: ${{ vars.IG_API_HOST || 'graph.instagram.com' }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.check }}" = "true" ]; then
+            python publisher/publish.py --check
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
             python publisher/publish.py --dry-run --ignore-time
           else
             python publisher/publish.py

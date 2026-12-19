@@ -54,6 +54,28 @@ def api(method, path, token, **params):
     return r.json()
 
 
+def check():
+    """Prüft Token und Konto, ohne etwas zu posten. Gibt nie das Token aus."""
+    ig_id = os.environ.get("IG_USER_ID", "")
+    token = os.environ.get("IG_ACCESS_TOKEN", "")
+    if not (ig_id and token):
+        sys.exit("IG_USER_ID oder IG_ACCESS_TOKEN fehlt.")
+    ok = False
+    for host in ("graph.facebook.com", "graph.instagram.com"):
+        for path, params in ((ig_id, {"fields": "username"}),
+                             (f"{ig_id}/content_publishing_limit", {"fields": "quota_usage,config"})):
+            try:
+                r = requests.get(f"https://{host}/{VERSION}/{path}", params=params,
+                                 headers={"Authorization": f"Bearer {token}"}, timeout=60)
+                body = r.text[:400].replace(token, "***")
+                print(f"{host} /{path.replace(ig_id, '<IG_ID>')}: {r.status_code} {body}")
+                ok = ok or (r.status_code == 200 and path == ig_id)
+            except requests.RequestException as e:
+                print(f"{host}: Verbindungsfehler {type(e).__name__}")
+    if not ok:
+        sys.exit("Zugang funktioniert auf keinem der beiden Hosts.")
+
+
 def find_todays_post(today):
     if not os.path.isdir(POSTS):
         return None
@@ -73,6 +95,9 @@ def find_todays_post(today):
 
 
 def main():
+    if "--check" in sys.argv:
+        check()
+        return
     now = datetime.datetime.now(ZoneInfo("Europe/Berlin"))
     if not FORCE_TIME and now.hour < int(os.environ.get("POST_HOUR", "18")):
         print(f"Noch nicht Postzeit ({now:%H:%M} Berlin).")

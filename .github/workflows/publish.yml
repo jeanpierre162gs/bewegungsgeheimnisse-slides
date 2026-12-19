@@ -33,7 +33,7 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           PUBLIC_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}
           IG_API_VERSION: ${{ vars.IG_API_VERSION || 'v27.0' }}
-          IG_API_HOST: ${{ vars.IG_API_HOST || 'graph.instagram.com' }}
+          IG_API_HOST: ${{ vars.IG_API_HOST || 'graph.facebook.com' }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.check }}" = "true" ]; then
             python publisher/publish.py --check

@@ -5,7 +5,7 @@ STATUS: nach der Meta-Dokumentation vom 19.12.2026 geschrieben, noch NICHT
 gegen die echte Schnittstelle getestet. Der erste Lauf mit --dry-run und
 danach ein echter Testpost sind der Test.
 
-Weg: Instagram API mit Instagram-Login (Host graph.instagram.com).
+Weg: Instagram API mit Unified Login (Host graph.facebook.com, Systemnutzer-Token).
 Ablauf laut Dokumentation:
   1. je Bild ein Container:  POST /<IG_ID>/media  image_url, is_carousel_item=true
   2. Carousel-Container:     POST /<IG_ID>/media  media_type=CAROUSEL, children, caption
@@ -21,7 +21,7 @@ Umgebungsvariablen:
     IG_ACCESS_TOKEN   langlebiges Zugriffstoken (Secret)
     PUBLIC_BASE_URL   z. B. https://raw.githubusercontent.com/<konto>/<repo>/main
     IG_API_VERSION    Standard v27.0 (Version aus den Beispielen der Dokumentation)
-    IG_API_HOST       Standard graph.instagram.com; je nach Token-Art graph.facebook.com
+    IG_API_HOST       Standard graph.facebook.com (Systemnutzer-Token aus Unified Login)
     POST_HOUR         Stunde in Europe/Berlin, ab der gepostet wird (Standard 18)
 """
 import datetime
@@ -35,7 +35,7 @@ import requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POSTS = os.path.join(ROOT, "posts")
-HOST = "https://" + os.environ.get("IG_API_HOST", "graph.instagram.com")   # bei Unified Login ggf. graph.facebook.com
+HOST = "https://" + os.environ.get("IG_API_HOST", "graph.facebook.com")   # Unified Login, am 19.12.2026 geprüft
 VERSION = os.environ.get("IG_API_VERSION", "v27.0")
 DRY = "--dry-run" in sys.argv
 FORCE_TIME = "--ignore-time" in sys.argv

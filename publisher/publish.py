@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Veröffentlicht den für heute geplanten Post als Carousel auf Instagram.
+"""Veröffentlicht die für heute geplanten Posts (je Lauf einen) als Carousel auf Instagram.
 
 STATUS: nach der Meta-Dokumentation vom 19.12.2026 geschrieben, noch NICHT
 gegen die echte Schnittstelle getestet. Der erste Lauf mit --dry-run und
@@ -22,7 +22,7 @@ Umgebungsvariablen:
     PUBLIC_BASE_URL   z. B. https://raw.githubusercontent.com/<konto>/<repo>/main
     IG_API_VERSION    Standard v27.0 (Version aus den Beispielen der Dokumentation)
     IG_API_HOST       Standard graph.facebook.com (Systemnutzer-Token aus Unified Login)
-    POST_HOUR         Stunde in Europe/Berlin, ab der gepostet wird (Standard 18)
+    POST_HOURS        Stunden in Europe/Berlin, ab denen je ein Post fällig ist (Standard 12,18)
 """
 import datetime
 import json
@@ -94,15 +94,34 @@ def find_todays_post(today):
     return None
 
 
+def due_count(hour, hours):
+    """Wie viele Posts bis zu dieser Stunde heute erschienen sein sollen."""
+    return sum(hour >= h for h in hours)
+
+
+def count_posted(today):
+    """Wie viele der für heute geplanten Posts schon veröffentlicht sind."""
+    n = 0
+    for name in (os.listdir(POSTS) if os.path.isdir(POSTS) else []):
+        meta_path = os.path.join(POSTS, name, "post.json")
+        if name.startswith(today) and os.path.exists(meta_path):
+            with open(meta_path, encoding="utf-8") as f:
+                n += bool(json.load(f).get("media_id"))
+    return n
+
+
 def main():
     if "--check" in sys.argv:
         check()
         return
     now = datetime.datetime.now(ZoneInfo("Europe/Berlin"))
-    if not FORCE_TIME and now.hour < int(os.environ.get("POST_HOUR", "18")):
-        print(f"Noch nicht Postzeit ({now:%H:%M} Berlin).")
+    today = now.strftime("%Y-%m-%d")
+    hours = [int(h) for h in os.environ.get("POST_HOURS", "12,18").split(",")]
+    due, posted = due_count(now.hour, hours), count_posted(today)
+    if not FORCE_TIME and posted >= due:
+        print(f"Jetzt ist nichts fällig ({now:%H:%M} Berlin, {posted} gepostet, {due} bis jetzt vorgesehen).")
         return
-    found = find_todays_post(now.strftime("%Y-%m-%d"))
+    found = find_todays_post(today)
     if not found:
         print("Für heute ist nichts geplant oder schon alles gepostet.")
         return

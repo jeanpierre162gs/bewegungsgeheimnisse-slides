@@ -1,8 +1,11 @@
 name: Tagespost veröffentlichen
 on:
   schedule:
-    # 16:00 und 17:00 UTC = 18:00 Berliner Zeit im Sommer bzw. im Winter.
-    # Das Skript postet erst ab 18:00 Berliner Zeit und nie doppelt.
+    # Zwei Posts pro Tag, 12:00 und 18:00 Berliner Zeit. Je zwei Startzeiten (UTC)
+    # für Sommer- und Winterzeit. Das Skript postet nur, was schon fällig ist, und
+    # nie doppelt; fällt der Mittagslauf aus, holt der Lauf am Nachmittag ihn nach.
+    - cron: "0 10 * * *"
+    - cron: "0 11 * * *"
     - cron: "0 16 * * *"
     - cron: "0 17 * * *"
   workflow_dispatch:
@@ -16,7 +19,7 @@ on:
         type: boolean
         default: false
       sofort:
-        description: "Den heutigen Post sofort veröffentlichen (nicht bis 18:00 warten)"
+        description: "Den nächsten Post von heute sofort veröffentlichen (nicht auf 12:00 oder 18:00 warten)"
         type: boolean
         default: false
 permissions:

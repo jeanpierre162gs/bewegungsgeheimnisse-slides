@@ -15,6 +15,10 @@ on:
         description: "Nur Zugang prüfen (Token und Konto), nichts posten"
         type: boolean
         default: false
+      sofort:
+        description: "Den heutigen Post sofort veröffentlichen (nicht bis 18:00 warten)"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: publish
@@ -39,6 +43,8 @@ jobs:
             python publisher/publish.py --check
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
             python publisher/publish.py --dry-run --ignore-time
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.sofort }}" = "true" ]; then
+            python publisher/publish.py --ignore-time
           else
             python publisher/publish.py
           fi

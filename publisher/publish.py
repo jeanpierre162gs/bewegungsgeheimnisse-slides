@@ -79,6 +79,7 @@ def check():
 def find_todays_post(today):
     if not os.path.isdir(POSTS):
         return None
+    offen = []
     for name in sorted(os.listdir(POSTS)):
         meta_path = os.path.join(POSTS, name, "post.json")
         if not name.startswith(today) or not os.path.exists(meta_path):
@@ -90,8 +91,9 @@ def find_todays_post(today):
         if meta.get("hold"):
             print(f"{name}: zurückgehalten ({meta['hold']})")
             continue
-        return name, meta_path, meta
-    return None
+        offen.append((meta.get("slot", 9), name, meta_path, meta))
+    # Reihenfolge am Tag: Feld "slot" (1 = mittags, 2 = abends), sonst nach Nummer
+    return min(offen, key=lambda o: o[:2])[1:] if offen else None
 
 
 def due_count(hour, hours):

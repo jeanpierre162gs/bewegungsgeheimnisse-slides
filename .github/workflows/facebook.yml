@@ -1,10 +1,10 @@
 name: Facebook von Hand
-# Prüft den Zugang oder teilt genau EINEN schon erschienenen Post. Läuft nie von allein.
+# Prüft den Zugang oder teilt schon erschienene Posts nach (einen oder alle fehlenden). Läuft nie von allein.
 on:
   workflow_dispatch:
     inputs:
       post:
-        description: "Nummer des Posts, z. B. 001. Leer lassen: nur den Zugang prüfen"
+        description: "Nummer des Posts, z. B. 001, oder alle für alle fehlenden. Leer lassen: nur den Zugang prüfen"
         default: ""
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
           FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
         run: python publisher/facebook.py --pruefen
-      - name: Einen Post teilen
+      - name: Posts teilen
         if: ${{ inputs.post != '' }}
         env:
           FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}

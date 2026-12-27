@@ -57,3 +57,17 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add posts
           git diff --cached --quiet || (git commit -m "Post veröffentlicht" && git push)
+      # Facebook erst, wenn Instagram fertig und der Status gespeichert ist.
+      # Ohne die Variable FB_PAGE_ID tut dieser Schritt nichts.
+      - name: Auf Facebook teilen
+        if: ${{ vars.FB_PAGE_ID != '' && inputs.check != true }}
+        env:
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+          FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+          PUBLIC_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}
+        run: python publisher/facebook.py ${{ inputs.dry_run && '--dry-run' || '' }}
+      - name: Facebook-Status zurückschreiben
+        if: ${{ always() && vars.FB_PAGE_ID != '' }}
+        run: |
+          git add posts
+          git diff --cached --quiet || (git commit -m "Auf Facebook geteilt" && git push)

@@ -5,8 +5,9 @@ Läuft als eigener Schritt NACH dem Instagram-Post und nach dem Zurückschreiben
 Ein Fehler hier kann Instagram deshalb nicht stören. Fehlt ein Post auf Facebook, holt ihn
 der nächste Lauf am selben Tag nach.
 
-STATUS: nach der Meta-Dokumentation vom 27.12.2026 geschrieben, noch NICHT gegen die echte
-Schnittstelle getestet.
+STATUS: am 27.12.2026 mit Post 001 gegen die echte Seite getestet.
+
+--nur 001 teilt genau einen erschienenen Post, --nur alle reicht alle fehlenden nach, ältester zuerst.
 
 Ablauf laut Dokumentation (Pages API):
   1. Seiten-Token holen:  GET  /<SEITE>?fields=access_token
@@ -60,17 +61,18 @@ def pruefen(seite):
 
 
 def offene(today):
-    """Posts von heute (oder mit --nur genau einer), die auf Instagram erschienen sind und auf Facebook noch fehlen."""
+    """Posts von heute (mit --nur genau einer, mit --nur alle jeder), die auf Instagram erschienen sind und auf Facebook noch fehlen."""
     out = []
     for name in sorted(os.listdir(POSTS)):
         path = os.path.join(POSTS, name, "post.json")
-        passt = name[11:14] == NUR if NUR else name.startswith(today)
+        passt = NUR in ("alle", name[11:14]) if NUR else name.startswith(today)
         if not passt or not os.path.exists(path):
             continue
         with open(path, encoding="utf-8") as f:
             meta = json.load(f)
         if meta.get("media_id") and not meta.get("fb_post_id"):
-            out.append((meta.get("slot", 9), name, path, meta))
+            zuerst = meta.get("posted_at", "") if NUR == "alle" else meta.get("slot", 9)
+            out.append((zuerst, name, path, meta))
     return sorted(out, key=lambda o: o[:2])
 
 
@@ -105,7 +107,7 @@ def main():
     seiten_token = api("GET", seite, token, fields="access_token")["access_token"]
     # Schutz vor Doppelposts: Ist der Text schon auf der Seite, nur die Nummer nachtragen
     da = {p.get("message", "").strip(): p["id"]
-          for p in api("GET", f"{seite}/published_posts", seiten_token, fields="message", limit=10).get("data", [])}
+          for p in api("GET", f"{seite}/published_posts", seiten_token, fields="message", limit=50).get("data", [])}
     for _, name, path, meta in posts:
         text = text_fuer(name)
         post_id = da.get(text)
@@ -115,7 +117,7 @@ def main():
                    for b in bilder]
             anhang = {f"attached_media[{i}]": json.dumps({"media_fbid": x}) for i, x in enumerate(ids)}
             post_id = api("POST", f"{seite}/feed", seiten_token, message=text, **anhang)["id"]
-        print(f"Auf Facebook: {name} -> {post_id}")
+        print(f"Auf Facebook: {name} -> {post_id}", flush=True)
         meta["fb_post_id"] = post_id
         with open(path, "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)

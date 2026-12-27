@@ -1,0 +1,43 @@
+name: Facebook von Hand
+# Prüft den Zugang oder teilt genau EINEN schon erschienenen Post. Läuft nie von allein.
+on:
+  workflow_dispatch:
+    inputs:
+      post:
+        description: "Nummer des Posts, z. B. 001. Leer lassen: nur den Zugang prüfen"
+        default: ""
+permissions:
+  contents: write
+concurrency: publish
+jobs:
+  facebook:
+    runs-on: ubuntu-latest
+    env:
+      FB_PAGE_ID: "1469093159628522"
+      POST: ${{ inputs.post }}
+      IG_API_VERSION: ${{ vars.IG_API_VERSION || 'v27.0' }}
+      PUBLIC_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Zugang prüfen
+        if: ${{ inputs.post == '' }}
+        env:
+          FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python publisher/facebook.py --pruefen
+      - name: Einen Post teilen
+        if: ${{ inputs.post != '' }}
+        env:
+          FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+        run: python publisher/facebook.py --nur "$POST"
+      - name: Status zurückschreiben
+        if: ${{ always() && inputs.post != '' }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add posts
+          git diff --cached --quiet || (git commit -m "Auf Facebook geteilt" && git push)

@@ -1,4 +1,9 @@
 {
   "id": "S01",
-  "slug": "drei-wochen-bett"
+  "slug": "drei-wochen-bett",
+  "media_ids": {
+    "1.jpg": "18123928223045536",
+    "2.jpg": "18116799800080989"
+  },
+  "posted_at": "2027-01-01T13:45:51+01:00"
 }

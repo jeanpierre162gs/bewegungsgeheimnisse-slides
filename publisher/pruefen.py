@@ -48,7 +48,12 @@ def main():
     for pfad in sorted(glob.glob(os.path.join(ROOT, "posts", "*", "post.json"))):
         with open(pfad, encoding="utf-8") as f:
             meta = json.load(f)
-        if not meta.get("media_id") or meta.get("reel"):
+        if not meta.get("media_id"):
+            continue
+        if meta.get("reel"):
+            info = hole(meta["media_id"], fields="permalink,is_ai_generated,media_product_type")
+            print(f"{os.path.basename(os.path.dirname(pfad))}: {info.get('media_product_type')}, "
+                  f"KI-Hinweis {info.get('is_ai_generated')}, {info.get('permalink')}")
             continue
         ordner = os.path.dirname(pfad)
         dateien = sorted(glob.glob(os.path.join(ordner, "*.jpg")))

@@ -128,7 +128,9 @@ def count_posted(today):
         meta_path = os.path.join(POSTS, name, "post.json")
         if name.startswith(today) and os.path.exists(meta_path):
             with open(meta_path, encoding="utf-8") as f:
-                n += bool(json.load(f).get("media_id"))
+                meta = json.load(f)
+            # Zusatzposts ("extra") zählen nicht, sonst fiele der Post um 18:00 aus
+            n += bool(meta.get("media_id")) and not meta.get("extra")
     return n
 
 

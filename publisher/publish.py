@@ -13,8 +13,8 @@ Ablauf laut Dokumentation:
   4. veröffentlichen:        POST /<IG_ID>/media_publish  creation_id
 Nur JPEG wird angenommen. Die Bilder müssen öffentlich abrufbar sein.
 
-Liegt im Ordner eine reel.mp4, erscheint der Post stattdessen als Reel (Doku gelesen am
-01.01.2027, noch NICHT gegen die echte Schnittstelle getestet): Container mit
+Liegt im Ordner eine reel.mp4, erscheint der Post stattdessen als Reel (am
+01.01.2027 mit R01 gegen die echte Schnittstelle getestet): Container mit
 media_type=REELS und upload_type=resumable, Datei an rupload.facebook.com, dann Schritte 3 und 4.
 
 Dieses Skript liegt im ÖFFENTLICHEN Slides-Repo und liest nur dessen Inhalt:

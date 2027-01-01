@@ -70,6 +70,8 @@ def offene(today):
             continue
         with open(path, encoding="utf-8") as f:
             meta = json.load(f)
+        if meta.get("reel"):
+            continue                      # auf Facebook bleiben es Kacheln (JP 27.12.2026)
         if meta.get("media_id") and not meta.get("fb_post_id"):
             zuerst = meta.get("posted_at", "") if NUR == "alle" else meta.get("slot", 9)
             out.append((zuerst, name, path, meta))

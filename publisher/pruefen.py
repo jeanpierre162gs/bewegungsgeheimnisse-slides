@@ -48,7 +48,7 @@ def main():
     for pfad in sorted(glob.glob(os.path.join(ROOT, "posts", "*", "post.json"))):
         with open(pfad, encoding="utf-8") as f:
             meta = json.load(f)
-        if not meta.get("media_id"):
+        if not meta.get("media_id") or meta.get("reel"):
             continue
         ordner = os.path.dirname(pfad)
         dateien = sorted(glob.glob(os.path.join(ordner, "*.jpg")))

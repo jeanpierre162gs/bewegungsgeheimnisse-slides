@@ -13,6 +13,10 @@ Ablauf laut Dokumentation:
   4. veröffentlichen:        POST /<IG_ID>/media_publish  creation_id
 Nur JPEG wird angenommen. Die Bilder müssen öffentlich abrufbar sein.
 
+Liegt im Ordner eine reel.mp4, erscheint der Post stattdessen als Reel (Doku gelesen am
+01.01.2027, noch NICHT gegen die echte Schnittstelle getestet): Container mit
+media_type=REELS und upload_type=resumable, Datei an rupload.facebook.com, dann Schritte 3 und 4.
+
 Dieses Skript liegt im ÖFFENTLICHEN Slides-Repo und liest nur dessen Inhalt:
     posts/<datum>-<id>-<slug>/00.jpg ... NN.jpg, caption.txt, post.json
 
@@ -52,6 +56,22 @@ def api(method, path, token, **params):
     if r.status_code != 200:
         raise RuntimeError(f"{method} {path}: {r.status_code} {r.text[:600]}")
     return r.json()
+
+
+def reel_container(ig_id, token, video, caption):
+    """Legt den Reel-Container an und lädt die Datei direkt hoch. KI-Hinweis wie beim Carousel."""
+    groesse = os.path.getsize(video)
+    cid = api("POST", f"{ig_id}/media", token, media_type="REELS", upload_type="resumable",
+              caption=caption, is_ai_generated="true")["id"]
+    if DRY:
+        print(f"[dry-run] Upload {os.path.basename(video)} ({groesse} Bytes)")
+        return cid
+    with open(video, "rb") as f:
+        r = requests.post(f"https://rupload.facebook.com/ig-api-upload/{VERSION}/{cid}", data=f, timeout=300,
+                          headers={"Authorization": f"OAuth {token}", "offset": "0", "file_size": str(groesse)})
+    if r.status_code != 200 or not r.json().get("success"):
+        raise RuntimeError(f"Reel-Upload: {r.status_code} {r.text[:600]}")
+    return cid
 
 
 def check():
@@ -135,25 +155,28 @@ def main():
         sys.exit("IG_USER_ID, IG_ACCESS_TOKEN oder PUBLIC_BASE_URL fehlt.")
 
     folder = os.path.join(POSTS, name)
-    images = sorted(f for f in os.listdir(folder) if f.endswith(".jpg"))
-    if not 2 <= len(images) <= 10:
-        sys.exit(f"{name}: {len(images)} Bilder, erwartet 2 bis 10.")
     with open(os.path.join(folder, "caption.txt"), encoding="utf-8") as f:
         caption = f.read().strip()
 
-    urls = [f"{base}/posts/{name}/{img}" for img in images]
-    if not DRY:
-        for u in urls:                    # Meta lädt die Bilder selbst, also müssen sie erreichbar sein
-            h = requests.head(u, timeout=60, allow_redirects=True)
-            if h.status_code != 200:
-                sys.exit(f"Bild nicht öffentlich erreichbar ({h.status_code}): {u}")
-
-    children = [api("POST", f"{ig_id}/media", token, image_url=u, is_carousel_item="true")["id"] for u in urls]
-    carousel = api("POST", f"{ig_id}/media", token, media_type="CAROUSEL",
-                   children=",".join(children), caption=caption, is_ai_generated="true")["id"]
+    video = os.path.join(folder, "reel.mp4")
+    if os.path.exists(video):
+        container = reel_container(ig_id, token, video, caption)
+    else:
+        images = sorted(f for f in os.listdir(folder) if f.endswith(".jpg"))
+        if not 2 <= len(images) <= 10:
+            sys.exit(f"{name}: {len(images)} Bilder, erwartet 2 bis 10.")
+        urls = [f"{base}/posts/{name}/{img}" for img in images]
+        if not DRY:
+            for u in urls:                    # Meta lädt die Bilder selbst, also müssen sie erreichbar sein
+                h = requests.head(u, timeout=60, allow_redirects=True)
+                if h.status_code != 200:
+                    sys.exit(f"Bild nicht öffentlich erreichbar ({h.status_code}): {u}")
+        children = [api("POST", f"{ig_id}/media", token, image_url=u, is_carousel_item="true")["id"] for u in urls]
+        container = api("POST", f"{ig_id}/media", token, media_type="CAROUSEL",
+                       children=",".join(children), caption=caption, is_ai_generated="true")["id"]
 
     for _ in range(10):                   # Dokumentation: höchstens einmal pro Minute, höchstens 5 Minuten
-        status = api("GET", carousel, token, fields="status_code").get("status_code")
+        status = api("GET", container, token, fields="status_code").get("status_code")
         if status == "FINISHED":
             break
         if status in ("ERROR", "EXPIRED"):
@@ -162,7 +185,7 @@ def main():
     else:
         sys.exit("Container wurde nicht rechtzeitig fertig. Nicht veröffentlicht.")
 
-    media_id = api("POST", f"{ig_id}/media_publish", token, creation_id=carousel)["id"]
+    media_id = api("POST", f"{ig_id}/media_publish", token, creation_id=container)["id"]
     print(f"Veröffentlicht: {name} -> Media-ID {media_id}")
     if not DRY:
         meta["media_id"] = media_id

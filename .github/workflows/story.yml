@@ -1,11 +1,16 @@
 name: Story veröffentlichen
-# Nur von Hand, kein Zeitplan.
 on:
+  schedule:
+    # Täglich 8:00 Berliner Zeit. Drei Startzeiten (UTC) für Sommer- und Winterzeit
+    # und als Nachholtermin. Das Skript postet erst ab 8:00 und nie doppelt.
+    - cron: "0 6 * * *"
+    - cron: "0 7 * * *"
+    - cron: "0 8 * * *"
   workflow_dispatch:
     inputs:
       name:
-        description: "Ordner unter stories/, z. B. S01-drei-wochen-bett"
-        required: true
+        description: "Ordner unter stories/, z. B. S01-drei-wochen-bett (leer: Story von heute)"
+        required: false
       dry_run:
         description: "Nur anzeigen, nichts posten"
         type: boolean
@@ -30,11 +35,11 @@ jobs:
           PUBLIC_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}
           IG_API_VERSION: ${{ vars.IG_API_VERSION || 'v27.0' }}
           IG_API_HOST: ${{ vars.IG_API_HOST || 'graph.facebook.com' }}
-        run: python publisher/story.py "$STORY" ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python publisher/story.py $STORY ${{ inputs.dry_run && '--dry-run' || '' }}
       - name: Status zurückschreiben
         if: ${{ always() }}
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
           git add stories
-          git diff --cached --quiet || (git commit -m "Story veröffentlicht" && git push)
+          git diff --cached --quiet || (git commit -m "Story veröffentlicht" && git pull --rebase && git push)

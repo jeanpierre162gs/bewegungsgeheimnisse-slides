@@ -2,7 +2,9 @@
 """Veröffentlicht eine Story (alle Bilder eines Ordners nacheinander) auf Instagram.
 
 Aufruf:
-    python publisher/story.py S01-drei-wochen-bett [--dry-run]
+    python publisher/story.py                          die Story von heute, ab 8:00 Berliner Zeit
+    python publisher/story.py S01-drei-wochen-bett     eine bestimmte Story sofort
+    zusätzlich --dry-run: nur anzeigen; --tag JJJJ-MM-TT: wie an diesem Tag (nur mit --dry-run)
 
 Liest stories/<name>/1.jpg, 2.jpg ... und story.json. Alle Container entstehen mit
 is_ai_generated=true und müssen fertig sein, bevor das erste Bild erscheint. Jede
@@ -22,11 +24,38 @@ import requests
 from publish import DRY, ROOT, api
 
 
+STORIES = os.path.join(ROOT, "stories")
+AB_STUNDE = 8
+
+
+def story_von_heute():
+    """Name der für heute geplanten Story, sonst None."""
+    jetzt = datetime.datetime.now(ZoneInfo("Europe/Berlin"))
+    tag = jetzt.strftime("%Y-%m-%d")
+    if DRY and "--tag" in sys.argv:
+        tag = sys.argv[sys.argv.index("--tag") + 1]
+    elif jetzt.hour < AB_STUNDE:
+        print(f"Noch nicht {AB_STUNDE}:00 Uhr in Berlin ({jetzt:%H:%M}).")
+        return None
+    for name in sorted(os.listdir(STORIES)):
+        with open(os.path.join(STORIES, name, "story.json"), encoding="utf-8") as f:
+            meta = json.load(f)
+        if meta.get("date") == tag and not meta.get("hold"):
+            return name
+    print(f"Für {tag} ist keine Story geplant.")
+    return None
+
+
 def main():
-    namen = [a for a in sys.argv[1:] if not a.startswith("--")]
+    namen = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--tag"]
+    if not namen:
+        heute = story_von_heute()
+        if not heute:
+            return
+        namen = [heute]
     if len(namen) != 1 or not re.fullmatch(r"S\d+-[a-z0-9-]+", namen[0]):
         sys.exit(__doc__)
-    ordner = os.path.join(ROOT, "stories", namen[0])
+    ordner = os.path.join(STORIES, namen[0])
     pfad = os.path.join(ordner, "story.json")
     with open(pfad, encoding="utf-8") as f:
         meta = json.load(f)
